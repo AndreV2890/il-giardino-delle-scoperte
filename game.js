@@ -4,33 +4,25 @@ const $ = id => document.getElementById(id);
 const games = {
   shapes: {name:'Forme', icon:'▲', flower:'🌷', tint:'#efddf7', detail:'Riconosci le figure'},
   colors: {name:'Colori', icon:'🎨', flower:'🌺', tint:'#ffe2da', detail:'Trova la tinta uguale'},
-  count: {name:'Numeri', icon:'123', flower:'🌻', tint:'#fbe8a8', detail:'Conta da uno a cinque'},
+  count: {name:'Numeri', icon:'123', flower:'🌻', tint:'#fbe8a8', detail:'Conta fino a quindici'},
   patterns: {name:'Sequenze', icon:'🧩', flower:'🪻', tint:'#e4ddfa', detail:'Scopri cosa viene dopo'},
   vowels: {name:'Vocali', icon:'A', flower:'🌼', tint:'#dcead4', detail:'Trova l’iniziale'},
   trail: {name:'Percorsi', icon:'🐞', flower:'🪷', tint:'#f8dfba', detail:'Unisci i punti in ordine'},
-  trace: {name:'Pregrafismo', icon:'✎', flower:'🌸', tint:'#fce1e9', detail:'Ripassa le linee tratteggiate'}
+  trace: {name:'Pregrafismo', icon:'✎', flower:'🌸', tint:'#fce1e9', detail:'Ripassa linee e lettere'}
 };
-const shapes = [['circle','cerchio'],['square','quadrato'],['triangle','triangolo'],['diamond','rombo']];
-const colors = [['#db493b','rosso'],['#2a69cf','blu'],['#f5cb32','giallo'],['#418d53','verde'],['#8d53a6','viola']];
-const vowels = [['A','ape','🐝'],['E','elefante','🐘'],['I','isola','🏝️'],['O','orso','🐻'],['U','uva','🍇']];
-const patterns = [
-  ['🍎','🍐'],['⭐','🌙'],['🐝','🐞','🦋'],['🍓','🍓','🍋'],['🍁','🍄','🌰']
-];
-const trails = [
-  [[11,75],[30,35],[50,66],[70,32],[89,64]],
-  [[12,27],[31,55],[51,76],[70,55],[89,27]],
-  [[11,72],[29,72],[44,26],[63,26],[86,67]],
-  [[12,25],[31,69],[48,25],[68,69],[88,25]],
-  [[12,60],[31,27],[50,53],[70,76],[88,42]]
-];
-
+const completed = {};
 let earned = [];
 try {
   const saved = JSON.parse(localStorage.getItem('garden-flowers') ?? '[]');
   if (Array.isArray(saved)) earned = [...new Set(saved.filter(key => Object.hasOwn(games,key)))];
+  const savedLevels = JSON.parse(localStorage.getItem('garden-levels') ?? '{}');
+  for (const key of Object.keys(games)) {
+    const values = savedLevels?.[key];
+    if (Array.isArray(values)) completed[key] = [...new Set(values.filter(n => Number.isInteger(n) && n >= 0 && n < levels.length))];
+  }
 } catch {}
 
-let mode, order, index, done, narration;
+let mode, difficulty, order, index, done, narration;
 const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 const shuffle = list => {
   const result = [...list];
@@ -53,7 +45,7 @@ function renderMap() {
     button.innerHTML = '<span class="tile-icon" aria-hidden="true">' + game.icon +
       '</span><span><strong>' + game.name + '</strong><small>' + game.detail + '</small></span>' +
       (complete ? '<span class="earned" aria-label="Completato">✓</span>' : '');
-    button.addEventListener('click', () => start(key));
+    button.addEventListener('click', () => chooseLevel(key));
     $('games').append(button);
 
     const flower = document.createElement('span');
@@ -66,21 +58,46 @@ function renderMap() {
   }
 }
 function goHome() {
-  if (canSpeak) window.speechSynthesis.cancel();
+  clearRound();
   renderMap();
   $('map').hidden = false;
+  $('level-picker').hidden = true;
   $('play').hidden = true;
   $('welcome').focus();
 }
-function start(key) {
+function chooseLevel(key) {
+  clearRound();
   mode = key;
-  const ids = key === 'shapes' ? [0,1,2,3,Math.floor(Math.random()*4)] : [0,1,2,3,4];
-  order = key === 'trace' ? ids : shuffle(ids);
+  $('map').hidden = true;
+  $('play').hidden = true;
+  $('level-picker').hidden = false;
+  $('level-title').textContent = games[key].name;
+  $('levels').replaceChildren();
+  levels.forEach((level, n) => {
+    const button = document.createElement('button');
+    button.className = 'game';
+    button.style.setProperty('--tint', games[key].tint);
+    const complete = completed[key]?.includes(n);
+    const detail = key === 'trace' ? ['Linee', 'Linee e prime lettere', 'Lettere'][n] + ' · ' : '';
+    button.innerHTML = '<span class="tile-icon" aria-hidden="true">' + level.icon +
+      '</span><span><strong>' + level.name + '</strong><small>' + detail + level.rounds +
+      ' sfide</small></span>' + (complete ? '<span class="earned" aria-label="Completato">✓</span>' : '');
+    button.onclick = () => start(key, n);
+    $('levels').append(button);
+  });
+  $('level-title').focus();
+}
+function start(key, level) {
+  mode = key;
+  difficulty = level;
+  order = makeRounds(key, level);
   index = 0;
   $('map').hidden = true;
+  $('level-picker').hidden = true;
   $('play').hidden = false;
   $('play').style.setProperty('--tint',games[key].tint);
-  $('mode-name').textContent = games[key].icon + ' ' + games[key].name;
+  $('mode-name').textContent = games[key].name + ' · ' + levels[level].name;
+  $('progress').max = order.length;
   renderRound();
 }
 function setTask(title, instruction, spoken = instruction) {
@@ -97,7 +114,9 @@ function specimen(html, label) {
   $('prompt').append(box);
 }
 const glyph = value => '<span aria-hidden="true">' + value + '</span>';
-const shape = ([css]) => '<span aria-hidden="true" class="shape ' + css + '"></span>';
+const shape = ([css], angle = 0) => '<span aria-hidden="true" class="shape ' + css +
+  '" style="transform:rotate(' + angle + 'deg)"></span>';
+const choices = (pool, correct, count) => [correct, ...shuffle(pool.filter(item => item !== correct)).slice(0,count - 1)];
 const color = ([hex]) => '<span aria-hidden="true" class="swatch" style="background:' + hex + '"></span>';
 
 function options(items, correct, html = glyph, label = String) {
@@ -126,14 +145,14 @@ function finishRound() {
   $('feedback').textContent = 'Ben fatto! ✨';
   for (const button of $('play').querySelectorAll('.answer,.trail button')) button.disabled = true;
   $('next').hidden = false;
-  $('next').textContent = index === 4 ? 'Scopri il tuo fiore' : 'Continua';
+  $('next').textContent = index === order.length - 1 ? 'Completa il livello' : 'Continua';
   $('next').focus();
 }
 function renderTrail(points) {
   const board = document.createElement('div');
   board.className = 'trail';
   board.setAttribute('role','group');
-  board.setAttribute('aria-label','Percorso di cinque punti');
+  board.setAttribute('aria-label','Percorso di ' + points.length + ' punti');
   $('prompt').append(board);
   let current = 0;
   function drawLines() {
@@ -191,62 +210,101 @@ function clearRound() {
 function renderRound() {
   clearRound();
   done = false;
-  const id = order[index];
-  $('round').textContent = (index + 1) + ' / 5';
+  const item = order[index];
+  $('round').textContent = (index + 1) + ' / ' + order.length;
   $('progress').value = index;
   $('listen').hidden = !canSpeak;
   switch (mode) {
-    case 'shapes':
+    case 'shapes': {
       setTask('Quale forma è uguale?', 'Guarda la figura e scegli la stessa forma.');
-      specimen(shape(shapes[id]), shapes[id][1]);
-      options(shapes, shapes[id], shape, item => item[1]);
-      break;
-    case 'colors': {
-      setTask('Quale colore è uguale?', 'Tocca il bottone dello stesso colore.');
-      specimen(color(colors[id]), colors[id][1]);
-      options([colors[id], ...shuffle(colors.filter((_, n) => n !== id)).slice(0,2)], colors[id], color, item => item[1]);
+      // Keep squares and diamonds in their defining orientation.
+      const canRotate = ['triangle','oval','rectangle','pentagon','hexagon','heart'].includes(item[0]);
+      const angle = difficulty === 2 && canRotate ? 24 : 0;
+      specimen(shape(item,angle),item[1]);
+      options(choices(shapes.slice(0,[4,7,10][difficulty]),item,3 + difficulty),item,value => shape(value),value => value[1]);
       break;
     }
-    case 'count':
-      setTask('Quante coccinelle ci sono?', 'Contale e scegli il numero giusto.');
-      specimen(Array.from({length:id + 1}, () => glyph('🐞')).join(''), 'Coccinelle: ' + ('coccinella, '.repeat(id)) + 'coccinella');
-      options([1,2,3,4,5], id + 1);
+    case 'colors': {
+      setTask('Quale colore è uguale?', 'Tocca il bottone dello stesso colore.');
+      specimen(color(item),item[1]);
+      const palette = colors.slice(0,[5,8,12][difficulty]);
+      const related = {'blu':'azzurro','azzurro':'blu','verde':'verde chiaro','verde chiaro':'verde',
+        'viola':'lilla','lilla':'viola','rosso':'bordeaux','bordeaux':'rosso','rosa':'rosso','arancione':'giallo'};
+      const similar = difficulty === 2 && palette.find(value => value[1] === related[item[1]]);
+      const answers = similar ? [item,similar,...shuffle(palette.filter(value => value !== item && value !== similar)).slice(0,3)]
+        : choices(palette,item,3 + difficulty);
+      options(answers,item,color,value => value[1]);
       break;
+    }
+    case 'count': {
+      const [icon, noun] = countIcons[index % countIcons.length];
+      setTask('Quanti ne vedi?', 'Conta le figure e scegli il numero giusto.');
+      specimen(Array.from({length:item}, () => glyph(icon)).join(''), 'Figure da contare: ' + noun);
+      $('prompt').firstElementChild.classList.add('count-group');
+      const limit = [5,10,15][difficulty];
+      const first = Math.max(1,Math.min(item - 2,limit - 4));
+      options(Array.from({length:5}, (_, i) => first + i),item);
+      break;
+    }
     case 'patterns': {
-      const pattern = patterns[id];
-      const shown = [...pattern,...pattern.slice(0,-1)];
-      setTask('Cosa viene dopo?', 'Guarda la fila e scegli il simbolo mancante.');
-      specimen(shown.map(glyph).join('') + glyph('?'), shown.join(', ') + ', simbolo mancante');
-      options([...new Set(pattern)].length === 2 ? [...new Set(pattern),'🌼'] : pattern, pattern.at(-1));
+      const templates = patternTemplates[difficulty];
+      const symbols = shuffle(patternSymbols);
+      const pattern = templates[item % templates.length].map(n => symbols[n]);
+      const shown = [...pattern,...pattern];
+      const missing = difficulty === 2 ? pattern.length + item % (pattern.length - 1) : shown.length - 1;
+      const correct = shown[missing];
+      shown[missing] = '?';
+      setTask(difficulty === 2 ? 'Cosa manca nella fila?' : 'Cosa viene dopo?',
+        'Guarda la fila e scegli il simbolo mancante.');
+      specimen(shown.map(glyph).join(''),shown.join(', '));
+      $('prompt').firstElementChild.classList.add('sequence');
+      options(choices([...new Set([...pattern,...symbols.slice(0,5)])],correct,3 + difficulty),correct);
       break;
     }
     case 'vowels': {
-      const [letter, word, icon] = vowels[id];
-      setTask('Con quale vocale inizia?', 'Di’ il nome della figura e scegli il primo suono.', 'Con quale vocale inizia ' + word + '?');
-      specimen(glyph(icon),word);
-      options(vowels.map(item => item[0]),letter);
+      const [letter, word, icon] = item;
+      if (difficulty === 2) {
+        const match = shuffle(vowelWords.filter(value => value[0] === letter && value !== item))[0];
+        const distractors = shuffle(['A','E','I','O','U'].filter(value => value !== letter)).slice(0,3)
+          .map(vowel => shuffle(vowelWords.filter(value => value[0] === vowel))[0]);
+        setTask('Quale parola inizia allo stesso modo?', 'Di’ il nome della figura e scegli quella con la stessa vocale iniziale.',
+          'Quale parola inizia come ' + word + '? ' + [match,...distractors].map(value => value[1]).join(', ') + '.');
+        specimen(glyph(icon) + '<small>' + word + '</small>',word);
+        options([match,...distractors],match,value => glyph(value[2]) + '<small>' + value[1] + '</small>',value => value[1]);
+      } else {
+        const letters = ['A','E','I','O','U'];
+        setTask('Con quale vocale inizia?', 'Di’ il nome della figura e scegli il primo suono.', 'Con quale vocale inizia ' + word + '?');
+        specimen(glyph(icon) + '<small>' + word + '</small>',word);
+        options(choices(letters,letter,difficulty === 0 ? 3 : 5),letter);
+      }
       break;
     }
     case 'trace':
-      renderTrace(id);
+      renderTrace(item,difficulty);
       break;
-    case 'trail':
-      setTask('Segui il percorso', 'Tocca i punti da 1 a 5 per guidare la coccinella.');
-      renderTrail(trails[id]);
+    case 'trail': {
+      const points = makeTrail(difficulty,item);
+      setTask('Segui il percorso', 'Tocca i punti da 1 a ' + points.length + ' per guidare la coccinella.');
+      renderTrail(points);
       break;
+    }
   }
   $('task').focus();
 }
 function finishGame() {
   clearRound();
   const first = !earned.includes(mode);
-  if (first) {
-    earned.push(mode);
-    try { localStorage.setItem('garden-flowers', JSON.stringify(earned)); } catch {}
-  }
+  if (first) earned.push(mode);
+  const progress = completed[mode] ??= [];
+  if (!progress.includes(difficulty)) progress.push(difficulty);
+  try {
+    localStorage.setItem('garden-flowers', JSON.stringify(earned));
+    localStorage.setItem('garden-levels', JSON.stringify(completed));
+  } catch {}
   renderMap();
-  $('round').textContent = '5 / 5';
-  setTask(first ? 'È sbocciato un fiore!' : 'Giro completato!', 'Hai completato tutte e cinque le sfide di questo gioco.');
+  $('round').textContent = order.length + ' / ' + order.length;
+  setTask(first ? 'È sbocciato un fiore!' : 'Livello completato!',
+    'Hai completato ' + order.length + ' sfide del livello ' + levels[difficulty].name.toLowerCase() + '.');
   specimen(glyph(games[mode].flower),'Fiore di ' + games[mode].name);
   $('replay').hidden = false;
   $('finish').hidden = false;
@@ -264,8 +322,9 @@ $('next').onclick = () => {
   if (index === order.length) finishGame();
   else renderRound();
 };
-$('replay').onclick = () => start(mode);
-$('finish').onclick = goHome;
-$('back').onclick = goHome;
+$('replay').onclick = () => start(mode,difficulty);
+$('finish').onclick = () => chooseLevel(mode);
+$('back').onclick = () => chooseLevel(mode);
+$('level-back').onclick = goHome;
 $('home').onclick = goHome;
 renderMap();

@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Sette giochi di prescolarizzazione per esplorare forme, colori, numeri, sequenze, vocali, percorsi e pregrafismo.">
 <meta name="theme-color" content="#f8f6ea">
 <title>Il giardino delle scoperte</title>
@@ -10,6 +10,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="stylesheet" href="style.css">
+<script src="release.js" defer></script>
+<script src="offline.js" defer></script>
+<script src="levels.js" defer></script>
 <script src="trace.js" defer></script>
 <script src="game.js" defer></script>
 </head>
@@ -24,7 +27,7 @@
       <div class="hero-copy">
         <p class="eyebrow">GIOCHI PRESCOLARI</p>
         <h1 id="welcome" tabindex="-1">Il giardino<br>delle scoperte</h1>
-        <p>Scegli un gioco, fai cinque piccole sfide e fai sbocciare un fiore nel tuo giardino.</p>
+        <p>Scegli un gioco e prova tre livelli di difficoltà. Completa le sfide e fai sbocciare i fiori.</p>
       </div>
       <div class="illustration" aria-hidden="true">
         <i class="sun"></i><i class="hill hill-back"></i><i class="hill hill-front"></i>
@@ -43,9 +46,15 @@
       <div id="flowers" class="flowers"></div>
     </section>
   </div>
+  <section id="level-picker" class="play" aria-labelledby="level-title" hidden>
+    <button id="level-back" class="plain">Giardino</button>
+    <h1 id="level-title" tabindex="-1"></h1>
+    <p>Scegli il livello</p>
+    <div id="levels" class="games"></div>
+  </section>
   <section id="play" class="play" aria-labelledby="task" hidden>
     <div class="game-top">
-      <button id="back" class="plain">Giardino</button>
+      <button id="back" class="plain">Livelli</button>
       <span id="mode-name"></span>
       <span id="round"></span>
     </div>
@@ -60,11 +69,16 @@
       <div id="actions" class="actions">
         <button id="next" class="primary" hidden>Continua</button>
         <button id="replay" class="primary" hidden>Rigioca</button>
-        <button id="finish" class="plain" hidden>Torna al giardino</button>
+        <button id="finish" class="plain" hidden>Scegli un livello</button>
       </div>
     </div>
   </section>
 </main>
-<footer class="wrap">Ogni gioco si può rifare, con calma e senza timer.</footer>
+<footer class="wrap">
+  <p>Ogni gioco si può rifare, con calma e senza timer.</p>
+  <div class="release"><small id="version"></small><small id="offline-status" role="status"></small>
+    <button id="update" class="plain" hidden>Aggiorna il gioco</button>
+  </div>
+</footer>
 </body>
 </html>

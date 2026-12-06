@@ -1,0 +1,1 @@
+globalThis.GARDEN_VERSION = '1.1.0';
