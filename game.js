@@ -7,7 +7,7 @@ const games = {
   count: {name:'Numeri', icon:'123', flower:'🌻', tint:'#fbe8a8', detail:'Conta fino a quindici'},
   patterns: {name:'Sequenze', icon:'🧩', flower:'🪻', tint:'#e4ddfa', detail:'Scopri cosa viene dopo'},
   vowels: {name:'Vocali', icon:'A', flower:'🌼', tint:'#dcead4', detail:'Trova l’iniziale'},
-  trail: {name:'Percorsi', icon:'🐞', flower:'🪷', tint:'#f8dfba', detail:'Unisci i punti in ordine'},
+  trail: {name:'Percorsi', icon:'🐞', flower:'🪷', tint:'#f8dfba', detail:'Unisci i puntini e scopri la figura'},
   trace: {name:'Pregrafismo', icon:'✎', flower:'🌸', tint:'#fce1e9', detail:'Ripassa linee e lettere'}
 };
 const completed = {};
@@ -78,7 +78,9 @@ function chooseLevel(key) {
     button.className = 'game';
     button.style.setProperty('--tint', games[key].tint);
     const complete = completed[key]?.includes(n);
-    const detail = key === 'trace' ? ['Linee', 'Linee e prime lettere', 'Lettere'][n] + ' · ' : '';
+    const labels = key === 'trace' ? ['Linee', 'Linee e prime lettere', 'Lettere']
+      : key === 'trail' ? ['Puntini guidati', 'Figure da scoprire', 'Figure fino a 27 punti'] : null;
+    const detail = labels ? labels[n] + ' · ' : '';
     button.innerHTML = '<span class="tile-icon" aria-hidden="true">' + level.icon +
       '</span><span><strong>' + level.name + '</strong><small>' + detail + level.rounds +
       ' sfide</small></span>' + (complete ? '<span class="earned" aria-label="Completato">✓</span>' : '');
@@ -139,69 +141,17 @@ function options(items, correct, html = glyph, label = String) {
     $('answers').append(button);
   }
 }
-function finishRound() {
+function finishRound(message = 'Ben fatto! ✨') {
   done = true;
   $('progress').value = index + 1;
-  $('feedback').textContent = 'Ben fatto! ✨';
-  for (const button of $('play').querySelectorAll('.answer,.trail button')) button.disabled = true;
+  $('feedback').textContent = message;
+  for (const button of $('play').querySelectorAll('.answer,.trail-picture button')) button.disabled = true;
   $('next').hidden = false;
   $('next').textContent = index === order.length - 1 ? 'Completa il livello' : 'Continua';
   $('next').focus();
 }
-function renderTrail(points) {
-  const board = document.createElement('div');
-  board.className = 'trail';
-  board.setAttribute('role','group');
-  board.setAttribute('aria-label','Percorso di ' + points.length + ' punti');
-  $('prompt').append(board);
-  let current = 0;
-  function drawLines() {
-    for (const line of board.querySelectorAll('.line')) line.remove();
-    for (let i = 1; i < points.length; i++) {
-      const [x,y] = points[i-1];
-      const dx = (points[i][0] - x) * board.clientWidth / 100;
-      const dy = (points[i][1] - y) * board.clientHeight / 100;
-      const line = document.createElement('span');
-      line.className = 'line';
-      line.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + Math.hypot(dx,dy) +
-        'px;transform:rotate(' + Math.atan2(dy,dx) + 'rad)';
-      board.prepend(line);
-    }
-  }
-  drawLines();
-  if ('ResizeObserver' in window) {
-    trailObserver = new ResizeObserver(drawLines);
-    trailObserver.observe(board);
-  }
-  points.forEach(([x,y], i) => {
-    const button = document.createElement('button');
-    button.style.left = x + '%';
-    button.style.top = y + '%';
-    button.textContent = i + 1;
-    button.setAttribute('aria-label','Punto ' + (i + 1));
-    button.onclick = () => {
-      for (const point of board.querySelectorAll('button')) point.classList.remove('retry');
-      if (i !== current) {
-        button.classList.add('retry');
-        $('feedback').textContent = 'Cerca il punto ' + (current + 1) + '.';
-        return;
-      }
-      button.classList.add('done');
-      button.disabled = true;
-      current++;
-      if (current === points.length) finishRound();
-      else {
-        $('feedback').textContent = 'Ora cerca il punto ' + (current + 1) + '.';
-        board.querySelectorAll('button')[current].focus();
-      }
-    };
-    board.append(button);
-  });
-}
-let trailObserver;
 function clearRound() {
   if (canSpeak) window.speechSynthesis.cancel();
-  trailObserver?.disconnect();
   $('prompt').replaceChildren();
   $('answers').replaceChildren();
   $('feedback').textContent = '';
@@ -283,9 +233,9 @@ function renderRound() {
       renderTrace(item,difficulty);
       break;
     case 'trail': {
-      const points = makeTrail(difficulty,item);
-      setTask('Segui il percorso', 'Tocca i punti da 1 a ' + points.length + ' per guidare la coccinella.');
-      renderTrail(points);
+      const picture = pathPictures[difficulty][item];
+      setTask('Unisci i puntini', 'Tocca i numeri da 1 a ' + picture.points.length + ' in ordine per scoprire la figura.');
+      renderTrail(picture,difficulty);
       break;
     }
   }

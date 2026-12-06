@@ -1,1 +1,1 @@
-globalThis.GARDEN_VERSION = '1.1.0';
+globalThis.GARDEN_VERSION = '1.2.0';

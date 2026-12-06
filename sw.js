@@ -5,7 +5,7 @@ importScripts('./release.js');
 const cachePrefix = 'garden:' + self.registration.scope + ':';
 const cacheName = cachePrefix + self.GARDEN_VERSION;
 const files = [
-  './index.html', './style.css', './game.js', './levels.js', './trace.js', './release.js', './offline.js',
+  './index.html', './style.css', './game.js', './levels.js', './trace.js', './paths.js', './release.js', './offline.js',
   './site.webmanifest', './icon-32.png', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
 ];
 const indexURL = new URL('./index.html', self.registration.scope).href;

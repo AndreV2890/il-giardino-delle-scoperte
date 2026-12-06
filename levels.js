@@ -58,23 +58,5 @@ function makeRounds(mode, difficulty) {
     const bank = shuffle(palette.slice(0,size));
     return shuffle([...bank,...shuffle(bank)].slice(0,rounds));
   }
-  return shuffle(range(rounds));
-}
-
-function makeTrail(difficulty, variation) {
-  const columns = [3,4,4][difficulty];
-  const rows = difficulty === 2 ? 3 : 2;
-  const grid = Array.from({length:rows}, (_, row) => {
-    const points = Array.from({length:columns}, (_, col) => [
-      13 + col * 74 / (columns - 1), 18 + row * 64 / (rows - 1)
-    ]);
-    return row % 2 ? points.reverse() : points;
-  }).flat();
-  const oriented = variation % 2 ? [...grid].reverse() : grid;
-  const points = difficulty === 2 ? oriented.filter((_, n) => n !== 1 + variation % 7)
-    : oriented.filter((_, n) => difficulty === 1 || n !== 1 + variation % 4);
-  return points.map(([x,y], i) => [
-    (variation % 3 === 0 ? 100 - x : x) + ((i + variation) % 3 - 1) * 2,
-    (variation % 4 >= 2 ? 100 - y : y) + ((i * 2 + variation) % 3 - 1) * 3
-  ]);
+  return mode === 'trail' ? range(rounds) : shuffle(range(rounds));
 }
