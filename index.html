@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sette giochi di prescolarizzazione per esplorare forme, colori, numeri, sequenze, vocali, percorsi e pregrafismo.">
+<meta name="theme-color" content="#f8f6ea">
+<title>Il giardino delle scoperte</title>
+<link rel="stylesheet" href="style.css">
+<script src="trace.js" defer></script>
+<script src="game.js" defer></script>
+</head>
+<body>
+<header class="wrap top">
+  <button id="home" class="brand"><span aria-hidden="true">✿</span> Il giardino delle scoperte</button>
+  <div id="garden-count" class="counter"></div>
+</header>
+<main class="wrap">
+  <div id="map">
+    <section class="hero" aria-labelledby="welcome">
+      <div class="hero-copy">
+        <p class="eyebrow">GIOCHI PRESCOLARI</p>
+        <h1 id="welcome" tabindex="-1">Il giardino<br>delle scoperte</h1>
+        <p>Scegli un gioco, fai cinque piccole sfide e fai sbocciare un fiore nel tuo giardino.</p>
+      </div>
+      <div class="illustration" aria-hidden="true">
+        <i class="sun"></i><i class="hill hill-back"></i><i class="hill hill-front"></i>
+        <i class="spark spark-one">✦</i><i class="spark spark-two">✦</i><i class="spark spark-three">✧</i>
+        <div class="plant plant-one"><i class="stem"></i><i class="leaf"></i><span>✿</span></div>
+        <div class="plant plant-two"><i class="stem"></i><i class="leaf"></i><span>✿</span></div>
+        <div class="plant plant-three"><i class="stem"></i><i class="leaf"></i><span>✿</span></div>
+      </div>
+    </section>
+    <section aria-labelledby="games-title">
+      <h2 id="games-title">Scegli un gioco</h2>
+      <div id="games" class="games"></div>
+    </section>
+    <section class="collection" aria-labelledby="collection-title">
+      <div><h2 id="collection-title">I tuoi fiori</h2><p>Un fiore per ogni gioco completato.</p></div>
+      <div id="flowers" class="flowers"></div>
+    </section>
+  </div>
+  <section id="play" class="play" aria-labelledby="task" hidden>
+    <div class="game-top">
+      <button id="back" class="plain">Giardino</button>
+      <span id="mode-name"></span>
+      <span id="round"></span>
+    </div>
+    <progress id="progress" max="5" value="0" aria-label="Sfide completate"></progress>
+    <div class="challenge">
+      <h1 id="task" tabindex="-1"></h1>
+      <p id="instruction"></p>
+      <button id="listen" class="plain" hidden>🔊 Ascolta</button>
+      <div id="prompt"></div>
+      <div id="answers" class="answers"></div>
+      <p id="feedback" role="status"></p>
+      <div id="actions" class="actions">
+        <button id="next" class="primary" hidden>Continua</button>
+        <button id="replay" class="primary" hidden>Rigioca</button>
+        <button id="finish" class="plain" hidden>Torna al giardino</button>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">Ogni gioco si può rifare, con calma e senza timer.</footer>
+</body>
+</html>
