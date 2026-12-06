@@ -34,10 +34,7 @@ const countIcons = [['🐞','coccinelle'],['🌻','girasoli'],['🍓','fragole']
 function makeRounds(mode, difficulty) {
   const rounds = levels[difficulty].rounds;
   const range = n => Array.from({length:n}, (_, i) => i);
-  if (mode === 'trace') {
-    const start = levels.slice(0,difficulty).reduce((sum, item) => sum + item.rounds, 0);
-    return range(rounds).map(i => start + i);
-  }
+  if (mode === 'trace') return traceExercises[difficulty];
   if (mode === 'count') {
     const limit = [5,10,15][difficulty];
     const available = range(limit).map(i => i + 1);

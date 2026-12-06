@@ -112,3 +112,7 @@ footer p{margin:0 0 7px}
 .picture-help{margin-top:10px}
 
 .picture-drag{stroke:#285a46;stroke-opacity:.55;stroke-width:3;stroke-linecap:round}
+
+.trace-step{margin:0 0 10px;font-weight:800}
+.trace-level-1 .trace-guide,.trace-level-2 .trace-guide{opacity:.55}
+.trace-level-1 .trace-guide.trace-active,.trace-level-2 .trace-guide.trace-active{opacity:1}

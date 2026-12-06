@@ -8,7 +8,7 @@ const games = {
   patterns: {name:'Sequenze', icon:'🧩', flower:'🪻', tint:'#e4ddfa', detail:'Scopri cosa viene dopo'},
   vowels: {name:'Vocali', icon:'A', flower:'🌼', tint:'#dcead4', detail:'Trova l’iniziale'},
   trail: {name:'Percorsi', icon:'🐞', flower:'🪷', tint:'#f8dfba', detail:'Unisci i puntini e scopri la figura'},
-  trace: {name:'Pregrafismo', icon:'✎', flower:'🌸', tint:'#fce1e9', detail:'Ripassa linee e lettere'}
+  trace: {name:'Pregrafismo', icon:'✎', flower:'🌸', tint:'#fce1e9', detail:'Ripassa linee, lettere, numeri e parole'}
 };
 const completed = {};
 let earned = [];
@@ -78,11 +78,12 @@ function chooseLevel(key) {
     button.className = 'game';
     button.style.setProperty('--tint', games[key].tint);
     const complete = completed[key]?.includes(n);
-    const labels = key === 'trace' ? ['Linee', 'Linee e prime lettere', 'Lettere']
+    const labels = key === 'trace' ? ['Linee e curve', 'Lettere e numeri', 'Parole']
       : key === 'trail' ? ['Puntini guidati', 'Figure da scoprire', 'Figure fino a 27 punti'] : null;
     const detail = labels ? labels[n] + ' · ' : '';
+    const rounds = key === 'trace' ? traceExercises[n].length : level.rounds;
     button.innerHTML = '<span class="tile-icon" aria-hidden="true">' + level.icon +
-      '</span><span><strong>' + level.name + '</strong><small>' + detail + level.rounds +
+      '</span><span><strong>' + level.name + '</strong><small>' + detail + rounds +
       ' sfide</small></span>' + (complete ? '<span class="earned" aria-label="Completato">✓</span>' : '');
     button.onclick = () => start(key, n);
     $('levels').append(button);
