@@ -46,14 +46,18 @@ function renderTrail(picture, difficulty) {
       <polygon class="picture-fill" points="${edge}" fill="${color}" visibility="hidden"/>
       <polyline class="picture-guide" visibility="hidden"/>
       <polyline class="picture-line"/>
+      <line class="picture-drag" visibility="hidden"/>
       <path class="picture-details" d="${details ?? ''}" visibility="hidden"/>
     </svg>`;
   $('prompt').append(board);
   const line = board.querySelector('.picture-line');
   const guide = board.querySelector('.picture-guide');
+  const preview = board.querySelector('.picture-drag');
   const buttons = [];
   let current = 0;
   let hinted = false;
+  let gesture;
+  let suppressClick = false;
 
   function showGuide() {
     const next = points[current];
@@ -67,6 +71,40 @@ function renderTrail(picture, difficulty) {
     }
   }
 
+  function connect(i, keyboard = false) {
+    if (current === points.length) return;
+    for (const point of buttons) point.classList.remove('point-retry');
+    const button = buttons[i];
+    if (i !== current) {
+      button.classList.add('point-retry');
+      $('feedback').textContent = 'Cerca il numero ' + (current + 1) + '.';
+      return;
+    }
+    button.disabled = true;
+    button.classList.remove('point-hint');
+    button.classList.add('point-done');
+    current++;
+    hinted = false;
+    guide.setAttribute('visibility','hidden');
+    line.setAttribute('points',points.slice(0,current).map(point => point.join(',')).join(' '));
+    if (current === points.length) {
+      if (!open) {
+        line.setAttribute('points',edge + ' ' + points[0].join(','));
+        board.querySelector('.picture-fill').setAttribute('visibility','visible');
+      }
+      board.querySelector('.picture-details').setAttribute('visibility','visible');
+      preview.setAttribute('visibility','hidden');
+      for (const point of buttons) point.hidden = true;
+      hint.hidden = true;
+      board.setAttribute('aria-label','Figura completata: ' + name);
+      finishRound('Hai disegnato: ' + name + '! ✨');
+      return;
+    }
+    showGuide();
+    $('feedback').textContent = 'Ora cerca il numero ' + (current + 1) + '.';
+    if (keyboard) buttons[current].focus();
+  }
+
   points.forEach(([x,y], i) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -75,37 +113,74 @@ function renderTrail(picture, difficulty) {
     button.textContent = i + 1;
     button.setAttribute('aria-label','Punto ' + (i + 1));
     button.onclick = event => {
-      for (const point of buttons) point.classList.remove('point-retry');
-      if (i !== current) {
-        button.classList.add('point-retry');
-        $('feedback').textContent = 'Cerca il numero ' + (current + 1) + '.';
-        return;
-      }
-      button.disabled = true;
-      button.classList.remove('point-hint');
-      button.classList.add('point-done');
-      current++;
-      hinted = false;
-      guide.setAttribute('visibility','hidden');
-      line.setAttribute('points',points.slice(0,current).map(point => point.join(',')).join(' '));
-      if (current === points.length) {
-        if (!open) {
-          line.setAttribute('points',edge + ' ' + points[0].join(','));
-          board.querySelector('.picture-fill').setAttribute('visibility','visible');
-        }
-        board.querySelector('.picture-details').setAttribute('visibility','visible');
-        for (const point of buttons) point.hidden = true;
-        hint.hidden = true;
-        board.setAttribute('aria-label','Figura completata: ' + name);
-        finishRound('Hai disegnato: ' + name + '! ✨');
-        return;
-      }
-      showGuide();
-      $('feedback').textContent = 'Ora cerca il numero ' + (current + 1) + '.';
-      if (event.detail === 0) buttons[current].focus();
+      if (event.detail === 0 || !suppressClick) connect(i,event.detail === 0);
     };
     buttons.push(button);
     board.append(button);
+  });
+
+  function distanceToPoint(index, event) {
+    const box = buttons[index].getBoundingClientRect();
+    return Math.hypot(event.clientX - box.x - box.width / 2,event.clientY - box.y - box.height / 2);
+  }
+
+  board.addEventListener('pointerdown', event => {
+    if (gesture || !event.isPrimary || event.button !== 0 || current === points.length) return;
+    suppressClick = false;
+    const target = buttons.findIndex((button, i) => (i === current || i === current - 1) &&
+      distanceToPoint(i,event) <= (i === current ? button.getBoundingClientRect().width / 2 + 3 : 12));
+    if (target < 0) return;
+    gesture = {id:event.pointerId,target,x:event.clientX,y:event.clientY,dragging:false};
+  });
+
+  function move(event) {
+    if (event.pointerId !== gesture?.id || current === points.length) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    const distance = Math.hypot(dx,dy);
+    if (!gesture.dragging) {
+      if (distance < 6) return;
+      gesture.dragging = true;
+      suppressClick = true;
+      board.setPointerCapture(event.pointerId);
+      if (gesture.target === current) connect(current);
+    }
+
+    // Sample the pointer's movement so a fast swipe can still hit a dot.
+    const steps = Math.ceil(distance / 4);
+    for (let step = 1; step <= steps && current < points.length; step++) {
+      const sample = {clientX:gesture.x + dx * step / steps,clientY:gesture.y + dy * step / steps};
+      const radius = buttons[current].getBoundingClientRect().width / 2 + 3;
+      if (distanceToPoint(current,sample) <= radius) connect(current);
+    }
+    gesture.x = event.clientX;
+    gesture.y = event.clientY;
+    if (current < points.length) {
+      const box = board.getBoundingClientRect();
+      preview.setAttribute('x1',points[current - 1][0]);
+      preview.setAttribute('y1',points[current - 1][1]);
+      preview.setAttribute('x2',(event.clientX - box.x) * 360 / box.width);
+      preview.setAttribute('y2',(event.clientY - box.y) * 360 / box.height);
+      preview.setAttribute('visibility','visible');
+    }
+  }
+
+  function stop(event) {
+    if (event.pointerId !== gesture?.id) return;
+    gesture = undefined;
+    preview.setAttribute('visibility','hidden');
+  }
+  board.addEventListener('pointermove', move);
+  board.addEventListener('pointerup', event => {
+    if (gesture?.dragging) move(event);
+    stop(event);
+  });
+  board.addEventListener('pointercancel', stop);
+  board.addEventListener('lostpointercapture', event => {
+    if (event.target === board) stop(event);
+  });
+  board.addEventListener('pointerleave', event => {
+    if (gesture && !gesture.dragging) stop(event);
   });
 
   const hint = document.createElement('button');

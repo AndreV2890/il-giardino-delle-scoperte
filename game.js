@@ -234,7 +234,7 @@ function renderRound() {
       break;
     case 'trail': {
       const picture = pathPictures[difficulty][item];
-      setTask('Unisci i puntini', 'Tocca i numeri da 1 a ' + picture.points.length + ' in ordine per scoprire la figura.');
+      setTask('Unisci i puntini', 'Tocca i numeri da 1 a ' + picture.points.length + ' in ordine: toccali uno alla volta o trascina da un numero all’altro.');
       renderTrail(picture,difficulty);
       break;
     }
