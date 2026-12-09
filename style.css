@@ -116,3 +116,18 @@ footer p{margin:0 0 7px}
 .trace-step{margin:0 0 10px;font-weight:800}
 .trace-level-1 .trace-guide,.trace-level-2 .trace-guide{opacity:.55}
 .trace-level-1 .trace-guide.trace-active,.trace-level-2 .trace-guide.trace-active{opacity:1}
+
+.count-mixed{display:grid;grid-template-columns:repeat(auto-fit,minmax(41px,1fr));gap:7px;
+  max-width:410px;margin:0 auto;padding:10px;list-style-type:none;border-radius:20px;background:var(--tint)}
+.count-mixed li{position:relative;display:grid;place-items:center;min-height:44px;background:#fffdf6;border-radius:10px}
+.count-mixed .count-object{position:relative;display:block;width:24px;height:24px;background:currentColor;font-size:24px}
+.count-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.count-mixed .count-ladybug{height:20px;margin-top:5px;border-radius:50%;
+  background:radial-gradient(circle at 27% 32%,#303834 0 2px,transparent 2.5px),
+  radial-gradient(circle at 73% 32%,#303834 0 2px,transparent 2.5px),
+  radial-gradient(circle at 27% 67%,#303834 0 2px,transparent 2.5px),
+  radial-gradient(circle at 73% 67%,#303834 0 2px,transparent 2.5px),
+  linear-gradient(90deg,currentColor 46%,#303834 46% 54%,currentColor 54%)}
+.count-ladybug::before{content:'';position:absolute;top:-5px;left:8px;width:8px;height:6px;border-radius:70% 70% 0 0;background:#303834}
+.count-mixed .count-balloon{width:19px;height:22px;border-radius:52% 52% 50% 50%;margin-bottom:7px}
+.count-balloon::after{content:'';position:absolute;left:9px;top:21px;width:4px;height:8px;border-left:1.5px solid #303834;border-radius:45%;transform:rotate(15deg)}

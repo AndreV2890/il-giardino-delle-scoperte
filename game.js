@@ -188,10 +188,33 @@ function renderRound() {
       break;
     }
     case 'count': {
-      const [icon, noun] = countIcons[index % countIcons.length];
-      setTask('Quanti ne vedi?', 'Conta le figure e scegli il numero giusto.');
-      specimen(Array.from({length:item}, () => glyph(icon)).join(''), 'Figure da contare: ' + noun);
-      $('prompt').firstElementChild.classList.add('count-group');
+      if (difficulty === 2) {
+        const {kind,color,items} = mixedCount(index,item);
+        const feminine = ['ladybug','star'].includes(kind);
+        setTask((feminine ? 'Quante ' : 'Quanti ') + countObjectName(kind,color) + ' ci sono?',
+          'Conta solo gli oggetti richiesti e scegli il numero giusto.');
+        const group = document.createElement('ul');
+        group.className = 'count-mixed';
+        group.setAttribute('aria-label','Oggetti da contare');
+        for (const [object,tint] of items) {
+          const tile = document.createElement('li');
+          const picture = document.createElement('span');
+          const label = document.createElement('span');
+          label.className = 'count-label';
+          label.textContent = countObjectName(object,tint);
+          picture.className = 'count-object ' + (['ladybug','balloon'].includes(object) ? 'count-' + object : 'shape ' + object);
+          picture.style.color = countColors[tint];
+          picture.setAttribute('aria-hidden','true');
+          tile.append(picture,label);
+          group.append(tile);
+        }
+        $('prompt').append(group);
+      } else {
+        const [icon, noun] = countIcons[index % countIcons.length];
+        setTask('Quanti ne vedi?', 'Conta le figure e scegli il numero giusto.');
+        specimen(Array.from({length:item}, () => glyph(icon)).join(''), 'Figure da contare: ' + noun);
+        $('prompt').firstElementChild.classList.add('count-group');
+      }
       const limit = [5,10,15][difficulty];
       const first = Math.max(1,Math.min(item - 2,limit - 4));
       options(Array.from({length:5}, (_, i) => first + i),item);

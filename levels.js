@@ -31,6 +31,46 @@ const patternTemplates = [
 ];
 const countIcons = [['🐞','coccinelle'],['🌻','girasoli'],['🍓','fragole']];
 
+const countObjects = {
+  ladybug: ['coccinelle','rosse','gialle','blu'],
+  balloon: ['palloncini','rossi','gialli','blu'],
+  square: ['quadrati','rossi','gialli','blu'],
+  circle: ['cerchi','rossi','gialli','blu'],
+  triangle: ['triangoli','rossi','gialli','blu'],
+  star: ['stelle','rosse','gialle','blu']
+};
+const countColors = {
+  red:'#df4a43', yellow:'#f0bf36', blue:'#3672c7', green:'#3d9254'
+};
+const countChallenges = [
+  ['ladybug','red',['ladybug:yellow','ladybug:blue']],
+  ['balloon','green',['balloon:red','balloon:blue']],
+  ['square',null,['circle:red','triangle:blue','star:yellow']],
+  ['triangle','blue',['triangle:red','circle:blue','square:blue']],
+  ['star','yellow',['star:blue','star:red','circle:yellow']],
+  ['circle',null,['square:green','star:blue','triangle:yellow']],
+  ['balloon','red',['balloon:green','balloon:yellow','ladybug:red']],
+  ['triangle',null,['square:yellow','circle:blue','star:green']],
+  ['square','green',['square:blue','triangle:green','circle:green']],
+  ['circle','red',['circle:yellow','square:red','triangle:red']]
+];
+
+function countObjectName(kind, color) {
+  const [noun,red,yellow,blue] = countObjects[kind];
+  const adjective = {red,yellow,blue,green:'verdi'}[color];
+  return adjective ? noun + ' ' + adjective : noun;
+}
+
+function mixedCount(index, amount) {
+  const [kind,color,distractors] = countChallenges[index];
+  const palette = Object.keys(countColors);
+  const items = Array.from({length:amount}, (_, i) => [kind,color ?? palette[i % palette.length]]);
+  for (let i=0; i<distractors.length + 2 + index % 3; i++) {
+    items.push(distractors[i % distractors.length].split(':'));
+  }
+  return {kind,color,items:shuffle(items)};
+}
+
 function makeRounds(mode, difficulty) {
   const rounds = levels[difficulty].rounds;
   const range = n => Array.from({length:n}, (_, i) => i);
