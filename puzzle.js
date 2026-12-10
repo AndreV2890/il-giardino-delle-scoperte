@@ -3,7 +3,10 @@
 const puzzlePictures = [
   {name:'La volpe lampo', file:'puzzle-volpe.webp'},
   {name:'L’esploratrice dei cristalli', file:'puzzle-esploratrice.webp'},
-  {name:'Il robot delle stelle', file:'puzzle-robot.webp'}
+  {name:'Il robot delle stelle', file:'puzzle-robot.webp'},
+  {name:'Il drago delle nuvole', file:'puzzle-drago.webp'},
+  {name:'Il razzo tra i pianeti', file:'puzzle-razzo.webp'},
+  {name:'La tartaruga del corallo', file:'puzzle-tartaruga.webp'}
 ];
 const puzzleSizes = [3,4,5];
 

@@ -7,6 +7,7 @@ const cacheName = cachePrefix + self.GARDEN_VERSION;
 const files = [
   './index.html', './style.css', './game.js', './levels.js', './trace.js', './paths.js', './release.js', './offline.js',
   './puzzle.js', './puzzle-volpe.webp', './puzzle-esploratrice.webp', './puzzle-robot.webp',
+  './puzzle-drago.webp', './puzzle-razzo.webp', './puzzle-tartaruga.webp',
   './site.webmanifest', './icon-32.png', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
 ];
 const indexURL = new URL('./index.html', self.registration.scope).href;

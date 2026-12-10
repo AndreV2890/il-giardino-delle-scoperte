@@ -62,6 +62,7 @@ function goHome() {
   clearRound();
   renderMap();
   $('map').hidden = false;
+  $('picture-picker').hidden = true;
   $('level-picker').hidden = true;
   $('play').hidden = true;
   $('welcome').focus();
@@ -71,6 +72,7 @@ function chooseLevel(key) {
   mode = key;
   $('map').hidden = true;
   $('play').hidden = true;
+  $('picture-picker').hidden = true;
   $('level-picker').hidden = false;
   $('level-title').textContent = games[key].name;
   $('levels').replaceChildren();
@@ -84,21 +86,52 @@ function chooseLevel(key) {
       : key === 'trail' ? ['Puntini guidati', 'Figure da scoprire', 'Figure fino a 27 punti'] : null;
     const detail = labels ? labels[n] + ' · ' : '';
     const rounds = key === 'trace' ? traceExercises[n].length
-      : key === 'puzzle' ? puzzlePictures.length : level.rounds;
+      : level.rounds;
     button.innerHTML = '<span class="tile-icon" aria-hidden="true">' + level.icon +
-      '</span><span><strong>' + level.name + '</strong><small>' + detail + rounds +
-      ' sfide</small></span>' + (complete ? '<span class="earned" aria-label="Completato">✓</span>' : '');
-    button.onclick = () => start(key, n);
+      '</span><span><strong>' + level.name + '</strong><small>' + (key === 'puzzle' ? labels[n] : detail + rounds + ' sfide') +
+      '</small></span>' + (complete ? '<span class="earned" aria-label="Completato">✓</span>' : '');
+    button.onclick = () => key === 'puzzle' ? choosePuzzle(n) : start(key,n);
     $('levels').append(button);
   });
   $('level-title').focus();
 }
-function start(key, level) {
+function choosePuzzle(level) {
+  clearRound();
+  mode = 'puzzle';
+  difficulty = level;
+  $('map').hidden = true;
+  $('play').hidden = true;
+  $('level-picker').hidden = true;
+  $('picture-picker').hidden = false;
+  $('picture-level').textContent = levels[level].name + ' · ' + puzzleSizes[level] ** 2 + ' pezzi';
+  const gallery = $('picture-options');
+  gallery.replaceChildren();
+  for (const picture of puzzlePictures) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'puzzle-choice';
+    const image = document.createElement('img');
+    image.src = picture.file;
+    image.alt = '';
+    image.width = 480;
+    image.height = 480;
+    const label = document.createElement('span');
+    label.textContent = picture.name;
+    button.append(image,label);
+    button.onclick = () => start('puzzle',level,picture);
+    gallery.append(button);
+  }
+  $('picture-title').focus();
+}
+function start(key, level, picture) {
   mode = key;
   difficulty = level;
-  order = makeRounds(key, level);
+  order = picture ? [picture] : makeRounds(key,level);
+  $('back').textContent = key === 'puzzle' ? 'Immagini' : 'Livelli';
+  $('finish').textContent = key === 'puzzle' ? 'Scegli un’altra immagine' : 'Scegli un livello';
   index = 0;
   $('map').hidden = true;
+  $('picture-picker').hidden = true;
   $('level-picker').hidden = true;
   $('play').hidden = false;
   $('play').style.setProperty('--tint',games[key].tint);
@@ -284,7 +317,8 @@ function finishGame() {
   renderMap();
   $('round').textContent = order.length + ' / ' + order.length;
   setTask(first ? 'È sbocciato un fiore!' : 'Livello completato!',
-    'Hai completato ' + order.length + ' sfide del livello ' + levels[difficulty].name.toLowerCase() + '.');
+    mode === 'puzzle' ? 'Hai completato il puzzle «' + order[0].name + '».'
+    : 'Hai completato ' + order.length + ' sfide del livello ' + levels[difficulty].name.toLowerCase() + '.');
   specimen(glyph(games[mode].flower),'Fiore di ' + games[mode].name);
   $('replay').hidden = false;
   $('finish').hidden = false;
@@ -302,9 +336,9 @@ $('next').onclick = () => {
   if (index === order.length) finishGame();
   else renderRound();
 };
-$('replay').onclick = () => start(mode,difficulty);
-$('finish').onclick = () => chooseLevel(mode);
-$('back').onclick = () => chooseLevel(mode);
+$('replay').onclick = () => start(mode,difficulty,mode === 'puzzle' ? order[0] : undefined);
+$('finish').onclick = $('back').onclick = () => mode === 'puzzle' ? choosePuzzle(difficulty) : chooseLevel(mode);
+$('picture-back').onclick = () => chooseLevel('puzzle');
 $('level-back').onclick = goHome;
 $('home').onclick = goHome;
 renderMap();
