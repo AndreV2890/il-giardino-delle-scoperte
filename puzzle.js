@@ -5,7 +5,7 @@ const puzzlePictures = [
   {name:'L’esploratrice dei cristalli', file:'puzzle-esploratrice.webp'},
   {name:'Il robot delle stelle', file:'puzzle-robot.webp'}
 ];
-const puzzleSizes = [2,3,4];
+const puzzleSizes = [3,4,5];
 
 function puzzleOutline(row, col, size) {
   function edge(x, y, dx, dy, tab) {
@@ -78,7 +78,7 @@ function renderPuzzle(picture, difficulty) {
 
   const tray = document.createElement('div');
   tray.className = 'jigsaw-tray';
-  tray.style.setProperty('--columns',[4,5,6][difficulty]);
+  tray.style.setProperty('--columns',size + 2);
   tray.setAttribute('role','group');
   tray.setAttribute('aria-label','Pezzi da sistemare');
   panel.append(tray);

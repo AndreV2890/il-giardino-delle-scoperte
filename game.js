@@ -80,7 +80,7 @@ function chooseLevel(key) {
     button.style.setProperty('--tint', games[key].tint);
     const complete = completed[key]?.includes(n);
     const labels = key === 'trace' ? ['Linee e curve', 'Lettere e numeri', 'Parole']
-      : key === 'puzzle' ? ['4 pezzi', '9 pezzi', '16 pezzi']
+      : key === 'puzzle' ? puzzleSizes.map(size => size * size + ' pezzi')
       : key === 'trail' ? ['Puntini guidati', 'Figure da scoprire', 'Figure fino a 27 punti'] : null;
     const detail = labels ? labels[n] + ' · ' : '';
     const rounds = key === 'trace' ? traceExercises[n].length
