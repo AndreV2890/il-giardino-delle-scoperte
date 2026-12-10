@@ -7,23 +7,81 @@ const puzzlePictures = [
 ];
 const puzzleSizes = [2,3,4];
 
+function puzzleOutline(row, col, size) {
+  function edge(x, y, dx, dy, tab) {
+    const point = (along, out = 0) => [
+      x + dx * along + dy * out * tab,
+      y + dy * along - dx * out * tab
+    ].join(' ');
+    if (!tab) return 'L ' + point(100);
+    return 'L ' + point(39) +
+      ' C ' + [point(48),point(29,22),point(50,22)].join(' ') +
+      ' C ' + [point(71,22),point(52),point(61)].join(' ') +
+      ' L ' + point(100);
+  }
+
+  const sign = (row + col) % 2 ? -1 : 1;
+  return 'M 0 0 ' + [
+    edge(0,0,1,0,row === 0 ? 0 : sign),
+    edge(100,0,0,1,col === size - 1 ? 0 : sign),
+    edge(100,100,-1,0,row === size - 1 ? 0 : sign),
+    edge(0,100,0,-1,col === 0 ? 0 : sign)
+  ].join(' ') + ' Z';
+}
+
 function renderPuzzle(picture, difficulty) {
   const size = puzzleSizes[difficulty];
   const total = size * size;
-  const solved = Array.from({length:total}, (_, i) => i);
-  let pieces = shuffle(solved);
-  if (pieces.every((piece, i) => piece === i)) [pieces[0], pieces[1]] = [pieces[1], pieces[0]];
-  let selected = -1;
+  const dimension = size * 100;
+  const ids = Array.from({length:total}, (_, i) => i);
+  const outline = ids.map(i => puzzleOutline(Math.floor(i / size),i % size,size));
+  const placed = new Set();
+  const trayButtons = [];
+  let selected = null;
   let gesture;
   let suppressClick = false;
-  setTask(picture.name, 'Tocca due pezzi o trascinane uno sull’altro per scambiarli.');
+  setTask(picture.name, 'Trascina un pezzo sul suo incastro. Puoi anche toccare il pezzo e poi il suo posto.');
+
+  const panel = document.createElement('div');
+  panel.className = 'jigsaw';
+  $('prompt').append(panel);
 
   const board = document.createElement('div');
-  board.className = 'puzzle-board';
+  board.className = 'jigsaw-board';
   board.style.setProperty('--size',size);
   board.setAttribute('role','group');
-  board.setAttribute('aria-label','Puzzle da ' + total + ' pezzi');
-  $('prompt').append(board);
+  board.setAttribute('aria-label','Tabellone da ' + total + ' pezzi');
+  const boardImage = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  boardImage.setAttribute('viewBox','0 0 ' + dimension + ' ' + dimension);
+  boardImage.setAttribute('aria-hidden','true');
+  boardImage.innerHTML = ids.map(id => '<path class="jigsaw-slot" transform="translate(' +
+    (id % size * 100) + ' ' + (Math.floor(id / size) * 100) + ')" d="' + outline[id] + '"/>').join('');
+  const slots = [...boardImage.children];
+  panel.append(board);
+  board.append(boardImage);
+
+  const targetButtons = ids.map(id => {
+    const target = document.createElement('button');
+    target.type = 'button';
+    target.className = 'jigsaw-target';
+    target.setAttribute('aria-label','Posto ' + (id + 1));
+    target.onclick = () => {
+      if (selected === null) {
+        $('feedback').textContent = 'Scegli un pezzo dal vassoio.';
+        return;
+      }
+      place(selected,id);
+    };
+    board.append(target);
+    return target;
+  });
+
+  const tray = document.createElement('div');
+  tray.className = 'jigsaw-tray';
+  tray.style.setProperty('--columns',[4,5,6][difficulty]);
+  tray.setAttribute('role','group');
+  tray.setAttribute('aria-label','Pezzi da sistemare');
+  panel.append(tray);
 
   const example = document.createElement('details');
   example.className = 'puzzle-example';
@@ -33,98 +91,120 @@ function renderPuzzle(picture, difficulty) {
   image.src = picture.file;
   image.alt = picture.name;
   example.append(summary,image);
-  $('prompt').append(example);
+  panel.append(example);
 
-  const buttons = solved.map((_, slot) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.slot = slot;
-    button.style.backgroundImage = 'url(' + picture.file + ')';
-    button.onclick = event => {
-      if (done || (suppressClick && event.detail !== 0)) return;
-      if (selected === -1) {
-        selected = slot;
-        $('feedback').textContent = 'Ora scegli il pezzo con cui scambiarlo.';
-        paint();
-      } else {
-        const first = selected;
-        selected = -1;
-        if (first === slot) {
-          $('feedback').textContent = '';
-          paint();
-        } else {
-          swap(first,slot);
-        }
-      }
-    };
-    board.append(button);
-    return button;
-  });
-
-  function paint() {
-    buttons.forEach((button, slot) => {
-      const piece = pieces[slot];
-      const column = piece % size;
-      const row = Math.floor(piece / size);
-      button.style.backgroundPosition = (column * 100 / (size - 1)) + '% ' + (row * 100 / (size - 1)) + '%';
-      button.setAttribute('aria-label','Pezzo ' + (piece + 1) + ', casella ' + (slot + 1));
-      button.setAttribute('aria-pressed',String(selected === slot));
-    });
+  function pieceImage(id, variant) {
+    const clip = 'jigsaw-' + variant + '-' + id;
+    const left = -(id % size * 100);
+    const top = -(Math.floor(id / size) * 100);
+    return '<defs><clipPath id="' + clip + '"><path d="' + outline[id] + '"/></clipPath></defs>' +
+      '<image href="' + picture.file + '" x="' + left + '" y="' + top +
+      '" width="' + dimension + '" height="' + dimension + '" clip-path="url(#' + clip + ')"/>' +
+      '<path class="jigsaw-cut" d="' + outline[id] + '"/>';
   }
-
-  function swap(from, to) {
-    if (done) return;
-    [pieces[from],pieces[to]] = [pieces[to],pieces[from]];
-    selected = -1;
-    paint();
-    if (pieces.every((piece, i) => piece === i)) {
-      board.classList.add('puzzle-solved');
-      for (const button of buttons) button.disabled = true;
+  function select(id) {
+    selected = id;
+    for (const [piece, button] of trayButtons.entries()) {
+      button?.setAttribute('aria-pressed',String(piece === id));
+    }
+  }
+  function place(id, target) {
+    select(null);
+    if (id !== target) {
+      $('feedback').textContent = 'Qui non si incastra. Prova un altro posto.';
+      return false;
+    }
+    placed.add(id);
+    trayButtons[id].hidden = true;
+    targetButtons[id].disabled = true;
+    slots[id].insertAdjacentHTML('afterend','<g transform="translate(' + (id % size * 100) +
+      ' ' + (Math.floor(id / size) * 100) + ')">' + pieceImage(id,'board') + '</g>');
+    if (placed.size === total) {
+      boardImage.innerHTML = '<image href="' + picture.file + '" width="' + dimension +
+        '" height="' + dimension + '"/>';
+      tray.hidden = true;
       example.hidden = true;
       finishRound('Puzzle completato! ✨');
     } else {
-      $('feedback').textContent = '';
+      $('feedback').textContent = 'Incastro riuscito! ' + placed.size + ' di ' + total + ' pezzi.';
     }
+    return true;
   }
 
-  function tileAt(event) {
-    const hit = document.elementFromPoint(event.clientX,event.clientY);
-    const tile = hit?.closest('.puzzle-board button');
-    return tile?.parentElement === board ? Number(tile.dataset.slot) : -1;
+  for (const id of shuffle(ids)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'jigsaw-piece';
+    button.dataset.piece = id;
+    button.setAttribute('aria-label','Pezzo ' + (id + 1));
+    button.setAttribute('aria-pressed','false');
+    button.innerHTML = '<svg viewBox="-25 -25 150 150" aria-hidden="true">' + pieceImage(id,'tray') + '</svg>';
+    button.onclick = event => {
+      if (suppressClick && event.detail !== 0) return;
+      select(selected === id ? null : id);
+      $('feedback').textContent = selected === null ? '' : 'Ora tocca il posto sul tabellone.';
+    };
+    trayButtons[id] = button;
+    tray.append(button);
   }
-  board.addEventListener('pointerdown', event => {
-    if (done || !event.isPrimary || event.button !== 0) return;
+
+  function scrollWhileDragging() {
+    if (!gesture?.ghost || !panel.isConnected) return;
+    const edge = 52;
+    const y = gesture.clientY;
+    if (y < edge) window.scrollBy(0,-8);
+    else if (y > window.innerHeight - edge) window.scrollBy(0,8);
+    requestAnimationFrame(scrollWhileDragging);
+  }
+
+  function positionGhost(event) {
+    gesture.clientY = event.clientY;
+    gesture.ghost.style.left = event.clientX + 'px';
+    gesture.ghost.style.top = event.clientY + 'px';
+  }
+  tray.addEventListener('pointerdown', event => {
+    if (gesture || !event.isPrimary || event.button !== 0) return;
     suppressClick = false;
-    const slot = tileAt(event);
-    if (slot !== -1) gesture = {id:event.pointerId,slot,x:event.clientX,y:event.clientY,dragging:false};
+    const button = event.target.closest('.jigsaw-piece');
+    if (!button) return;
+    gesture = {pointer:event.pointerId,id:Number(button.dataset.piece),x:event.clientX,y:event.clientY};
+    button.setPointerCapture(event.pointerId);
   });
-  board.addEventListener('pointermove', event => {
-    if (gesture?.id !== event.pointerId) return;
-    if (!gesture.dragging && Math.hypot(event.clientX - gesture.x,event.clientY - gesture.y) >= 7) {
-      gesture.dragging = true;
+  tray.addEventListener('pointermove', event => {
+    if (gesture?.pointer !== event.pointerId) return;
+    if (!gesture.ghost) {
+      if (Math.hypot(event.clientX - gesture.x,event.clientY - gesture.y) < 6) return;
       suppressClick = true;
-      selected = gesture.slot;
-      paint();
-      board.setPointerCapture(event.pointerId);
+      select(gesture.id);
+      const ghost = document.createElement('div');
+      ghost.className = 'jigsaw-ghost';
+      ghost.style.width = (board.getBoundingClientRect().width / size * 1.5) + 'px';
+      ghost.innerHTML = '<svg viewBox="-25 -25 150 150" aria-hidden="true">' +
+        pieceImage(gesture.id,'drag') + '</svg>';
+      gesture.ghost = ghost;
+      panel.append(ghost);
+      trayButtons[gesture.id].classList.add('jigsaw-dragging');
+      requestAnimationFrame(scrollWhileDragging);
     }
+    positionGhost(event);
   });
-  board.addEventListener('pointerup', event => {
-    if (gesture?.id !== event.pointerId) return;
-    const {slot,dragging} = gesture;
+  function drop(event) {
+    if (gesture?.pointer !== event.pointerId) return;
+    const {id,ghost} = gesture;
     gesture = undefined;
-    if (!dragging) return;
-    const target = tileAt(event);
-    if (target !== -1 && target !== slot) swap(slot,target);
-    else {
-      selected = -1;
-      paint();
+    if (!ghost) return;
+    ghost.remove();
+    trayButtons[id].classList.remove('jigsaw-dragging');
+    const box = board.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width * size;
+    const y = (event.clientY - box.top) / box.height * size;
+    if (event.type === 'pointerup' && x >= 0 && x < size && y >= 0 && y < size) {
+      place(id,Math.floor(y) * size + Math.floor(x));
+    } else {
+      select(null);
     }
-  });
-  board.addEventListener('pointercancel', event => {
-    if (gesture?.id !== event.pointerId) return;
-    gesture = undefined;
-    selected = -1;
-    paint();
-  });
-  paint();
+  }
+  tray.addEventListener('pointerup',drop);
+  tray.addEventListener('pointercancel',drop);
+  tray.addEventListener('lostpointercapture',drop);
 }
