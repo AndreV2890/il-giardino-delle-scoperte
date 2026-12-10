@@ -131,3 +131,15 @@ footer p{margin:0 0 7px}
 .count-ladybug::before{content:'';position:absolute;top:-5px;left:8px;width:8px;height:6px;border-radius:70% 70% 0 0;background:#303834}
 .count-mixed .count-balloon{width:19px;height:22px;border-radius:52% 52% 50% 50%;margin-bottom:7px}
 .count-balloon::after{content:'';position:absolute;left:9px;top:21px;width:4px;height:8px;border-left:1.5px solid #303834;border-radius:45%;transform:rotate(15deg)}
+
+.puzzle-board{display:grid;grid-template-columns:repeat(var(--size),1fr);gap:3px;
+  max-width:370px;margin:0 auto;padding:5px;border-radius:12px;background:#23384e;touch-action:none}
+.puzzle-board button{aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:3px;
+  background-size:calc(var(--size) * 100%) calc(var(--size) * 100%);background-repeat:no-repeat}
+.puzzle-board button[aria-pressed="true"]{outline:3px solid #fff080;outline-offset:-4px}
+.puzzle-board button:focus-visible{outline:4px solid #fff080;outline-offset:-5px}
+.puzzle-board.puzzle-solved{gap:0}
+.puzzle-solved button{border-radius:0}
+.puzzle-example{margin:12px auto 0}
+.puzzle-example summary{display:list-item;width:max-content;margin:auto;cursor:pointer;font-weight:800}
+.puzzle-example img{display:block;width:min(180px,55%);margin:8px auto 0;border-radius:10px}
